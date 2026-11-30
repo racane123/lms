@@ -72,7 +72,7 @@ export default async function CourseDetailPage({ params }: { params: Promise<{ s
               {ctx?.role === "STUDENT" && enrolled && (
                 <>
                   <p className="text-sm text-emerald-700">You&apos;re enrolled in this course.</p>
-                  <Button asChild variant="outline" className="w-full"><Link href="/dashboard">Go to dashboard</Link></Button>
+                  <Button asChild className="w-full"><Link href={`/learn/${course.id}`}>Continue learning</Link></Button>
                 </>
               )}
               {ctx?.role === "STUDENT" && !enrolled && (

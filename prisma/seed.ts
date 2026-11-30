@@ -263,6 +263,26 @@ async function main() {
     },
   });
 
+  if ((await prisma.quiz.count({ where: { courseId: python.id } })) === 0) {
+    const q = (prompt: string, position: number, options: [string, boolean][]) => ({
+      prompt, position, points: 1,
+      options: { create: options.map(([text, isCorrect], i) => ({ text, isCorrect, position: i })) },
+    });
+    await prisma.quiz.create({
+      data: {
+        courseId: python.id, title: "Python basics check", passingScore: 60, isPublished: true,
+        description: "Three quick questions on what you've covered so far.",
+        questions: {
+          create: [
+            q("Which keyword starts a conditional statement?", 0, [["if", true], ["when", false], ["cond", false]]),
+            q("What type is the value 3.14 in Python?", 1, [["int", false], ["float", true], ["str", false], ["bool", false]]),
+            q("Which loop repeats while a condition is true?", 2, [["for", false], ["while", true]]),
+          ],
+        },
+      },
+    });
+  }
+
   console.log(
     "Successfully seeded organization, categories, users, courses, modules, lessons, and enrollment!"
   );

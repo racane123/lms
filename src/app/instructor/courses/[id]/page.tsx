@@ -30,6 +30,8 @@ export default async function CourseEditorPage({ params }: { params: Promise<{ i
             <>
               <CourseStatusBadge status={course.status} />
               <Button asChild variant="outline" size="sm"><Link href={`/instructor/courses/${course.id}/students`}>Students</Link></Button>
+              <Button asChild variant="outline" size="sm"><Link href={`/instructor/courses/${course.id}/quizzes`}>Quizzes</Link></Button>
+              <Button asChild variant="outline" size="sm"><Link href={`/learn/${course.id}`}>Preview as student</Link></Button>
               {course.status === "PUBLISHED" && (
                 <Button asChild variant="outline" size="sm"><Link href={`/courses/${course.slug}`}>View public page</Link></Button>
               )}

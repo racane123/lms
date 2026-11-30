@@ -128,3 +128,17 @@
     @apply font-sans;
   }
 }
+
+.lesson-content { line-height: 1.75; }
+.lesson-content > * + * { margin-top: 1rem; }
+.lesson-content h1, .lesson-content h2, .lesson-content h3 { font-weight: 600; margin-top: 1.5rem; }
+.lesson-content h1 { font-size: 1.5rem; }
+.lesson-content h2 { font-size: 1.25rem; }
+.lesson-content h3 { font-size: 1.1rem; }
+.lesson-content ul { list-style: disc; padding-left: 1.5rem; }
+.lesson-content ol { list-style: decimal; padding-left: 1.5rem; }
+.lesson-content a { text-decoration: underline; }
+.lesson-content blockquote { border-left: 3px solid var(--border); padding-left: 1rem; color: var(--muted-foreground); }
+.lesson-content code { background: var(--muted); padding: 0.1rem 0.3rem; border-radius: 0.25rem; font-size: 0.9em; }
+.lesson-content pre { background: var(--muted); padding: 1rem; border-radius: 0.5rem; overflow-x: auto; }
+.lesson-content pre code { background: none; padding: 0; }

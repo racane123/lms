@@ -47,6 +47,9 @@ export default async function StudentDashboardPage() {
                   <ProgressBar value={i.progress.percent} label={`${i.course.title} progress`} />
                   <p className="text-xs text-muted-foreground">
                     {i.progress.completed} of {i.progress.total} lessons completed ({i.progress.percent}%)
+                    <Button asChild size="sm">
+                      <Link href={`/learn/${i.course.id}`}>{i.progress.completed === 0 ? "Start course" : i.progress.percent === 100 ? "Review course" : "Continue"}</Link>
+                    </Button>
                   </p>
                 </CardContent>
               </Card>
