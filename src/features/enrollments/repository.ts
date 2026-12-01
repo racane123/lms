@@ -36,6 +36,6 @@ export const enrollmentRepo = {
     db.enrollment.findMany({
       where: { courseId },
       orderBy: { enrolledAt: "desc" },
-      include: { user: { select: { id: true, name: true, email: true } } },
+      include: { user: { select: { id: true, name: true, email: true, studentId: true } } },
     }),
 };

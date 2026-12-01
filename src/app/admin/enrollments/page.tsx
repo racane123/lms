@@ -7,6 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { listAllEnrollments } from "@/features/enrollments/service";
 import { formatDate } from "@/lib/format";
 import { requireRole } from "@/lib/session";
+import { displayEmail } from "@/lib/student-id";
 
 export default async function AdminEnrollmentsPage() {
   const ctx = await requireRole("ADMIN");
@@ -32,7 +33,7 @@ export default async function AdminEnrollmentsPage() {
                   <TableRow key={r.id}>
                     <TableCell>
                       <div className="font-medium">{r.user.name}</div>
-                      <div className="text-xs text-muted-foreground">{r.user.email}</div>
+                      <div className="text-xs text-muted-foreground">{displayEmail(r.user.email)}</div>
                     </TableCell>
                     <TableCell><Link href={`/courses/${r.course.slug}`} className="hover:underline">{r.course.title}</Link></TableCell>
                     <TableCell><Badge variant="secondary">{r.status.toLowerCase()}</Badge></TableCell>

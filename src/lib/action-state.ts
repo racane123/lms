@@ -2,7 +2,7 @@ import { ZodError } from "zod";
 import { AppError } from "./errors";
 import { ForbiddenError } from "./permissions";
 
-export type FormState = { error?: string; success?: string };
+export type FormState = { error?: string; success?: string; secret?: string };
 
 export function toFormState(e: unknown): FormState {
   if (e instanceof ZodError) return { error: e.issues.map((i) => i.message).join(" ") };

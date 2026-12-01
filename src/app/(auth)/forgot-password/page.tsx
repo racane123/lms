@@ -39,6 +39,7 @@ export default function ForgotPasswordPage() {
               <div className="space-y-2">
                 <Label htmlFor="email">Email</Label>
                 <Input id="email" name="email" type="email" autoComplete="email" required />
+                <p className="text-xs text-muted-foreground">Students: ask your teacher or the school office to reset your password. This form is for staff accounts that have an email address.</p>
               </div>
               {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
               <Button type="submit" className="w-full" disabled={loading}>{loading ? "Sending…" : "Send reset link"}</Button>

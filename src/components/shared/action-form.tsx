@@ -45,6 +45,11 @@ export function ActionForm({
     <form ref={formRef} action={formAction} onSubmit={(e) => capture(e.currentTarget)} className={className}>
       {children}
       {state.error && <p role="alert" className="mt-1 block text-sm text-destructive">{state.error}</p>}
+      {state.secret && (
+        <p role="status" className="mt-1 block rounded-md border border-amber-300 bg-amber-50 px-2 py-1 text-sm text-amber-900">
+          Shown once: <code className="select-all font-semibold">{state.secret}</code>
+        </p>
+      )}
       {state.success && <p role="status" className="mt-1 block text-sm text-emerald-600">{state.success}</p>}
     </form>
   );

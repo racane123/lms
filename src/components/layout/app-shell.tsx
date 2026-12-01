@@ -4,6 +4,8 @@ import { NotificationBell } from "@/features/notifications/components/notificati
 import type { SessionContext } from "@/lib/session";
 import { getOrganizationName } from "@/lib/tenant";
 import { SignOutButton } from "./sign-out-button";
+import { displayEmail } from "@/lib/student-id";
+
 
 export async function AppShell({ ctx, children }: { ctx: SessionContext; children: React.ReactNode }) {
   const items = navByRole[ctx.role];
@@ -11,7 +13,7 @@ export async function AppShell({ ctx, children }: { ctx: SessionContext; childre
 
   return (
     <div className="flex min-h-screen flex-col bg-muted/30 md:flex-row">
-      <header className="flex items-center justify-between gap-2 border-b bg-background px-4 py-2 md:hidden">
+      <header className="flex items-center justify-between gap-2 border-b bg-background px-4 py-2 md:hidden print:hidden">
         <nav className="flex gap-1 overflow-x-auto" aria-label="Main">
           {items.filter((i) => i.href !== "/notifications").map((item) => (
             <Link key={item.href} href={item.href} className="whitespace-nowrap rounded-md px-3 py-2 text-sm font-medium hover:bg-muted">
@@ -25,7 +27,7 @@ export async function AppShell({ ctx, children }: { ctx: SessionContext; childre
         </div>
       </header>
 
-      <aside className="hidden w-60 shrink-0 flex-col border-r bg-background md:flex">
+      <aside className="hidden w-60 shrink-0 flex-col border-r bg-background md:flex print:hidden">
         <div className="flex items-center justify-between px-5 py-4">
           <span className="truncate text-lg font-semibold tracking-tight">{orgName}</span>
           <NotificationBell ctx={ctx} />
@@ -47,7 +49,7 @@ export async function AppShell({ ctx, children }: { ctx: SessionContext; childre
             )}
             <div className="min-w-0">
               <div className="truncate text-sm font-medium">{ctx.name}</div>
-              <div className="truncate text-xs text-muted-foreground">{ctx.email}</div>
+              <div className="truncate text-xs text-muted-foreground">{displayEmail(ctx.email)}</div>
             </div>
           </div>
           <SignOutButton />

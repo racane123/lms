@@ -6,6 +6,7 @@ import { settingsRepo } from "./repository";
 export const settingsSchema = z.object({
   name: z.string().trim().min(2, "Platform name must be at least 2 characters.").max(60, "Platform name must be 60 characters or fewer."),
   allowRegistration: z.boolean(),
+  privacyNotice: z.string().trim().max(20000, "The privacy notice is too long.").optional(),
 });
 
 export async function getSettings(ctx: Ctx) {
@@ -15,6 +16,18 @@ export async function getSettings(ctx: Ctx) {
 
 export async function updateSettings(ctx: Ctx, input: z.infer<typeof settingsSchema>) {
   assertCan(ctx, "settings:manage");
-  await settingsRepo.update(ctx.organizationId, input);
-  await logActivity(ctx, "settings.updated", "Organization", ctx.organizationId, input);
+  const current = await settingsRepo.get(ctx.organizationId);
+  const notice = input.privacyNotice?.trim() || null;
+
+  // Changing the text bumps the version, so everyone must accept the new notice at next login.
+  const changed = notice !== null && notice !== (current.privacyNotice ?? null);
+  await settingsRepo.update(ctx.organizationId, {
+    name: input.name,
+    allowRegistration: input.allowRegistration,
+    privacyNotice: notice,
+    privacyNoticeVersion: changed ? current.privacyNoticeVersion + 1 : current.privacyNoticeVersion,
+  });
+  await logActivity(ctx, "settings.updated", "Organization", ctx.organizationId, {
+    name: input.name, allowRegistration: input.allowRegistration, privacyNoticeChanged: changed,
+  });
 }

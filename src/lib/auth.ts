@@ -1,6 +1,7 @@
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { db } from "./db";
+import { isStudentEmail } from "./student-id";
 
 import { APIError } from "better-auth/api";
 import { sendEmail } from "./email";
@@ -40,25 +41,32 @@ export const auth = betterAuth({
     user: {
       create: {
         before: async (user) => {
-          const org = await getDefaultOrganization();
-          if (!org.allowRegistration) {
-            throw new APIError("FORBIDDEN", { message: "Registration is currently closed." });
+          // Prevent students from registering using reserved placeholder emails.
+          if (isStudentEmail(user.email)) {
+            throw new APIError("BAD_REQUEST", {
+              message: "That email address isn't allowed.",
+            });
           }
-          return { data: { ...user, organizationId: org.id } };
+
+          // Get the default organization.
+          const org = await getDefaultOrganization();
+
+          // Check whether registration is allowed.
+          if (!org.allowRegistration) {
+            throw new APIError("FORBIDDEN", {
+              message: "Registration is currently closed.",
+            });
+          }
+
+          // Assign the default organization to the new user.
+          return {
+            data: {
+              ...user,
+              organizationId: org.id,
+            },
+          };
         },
       },
-    },
-  },
-
-  rateLimit: {
-    enabled: process.env.DISABLE_AUTH_RATE_LIMIT !== "true",
-    window: 60,
-    max: 100,
-    customRules: {
-      "/sign-in/email": { window: 60, max: 5 },
-      "/sign-up/email": { window: 60, max: 5 },
-      "/request-password-reset": { window: 60, max: 3 },
-      "/forget-password": { window: 60, max: 3 },
     },
   },
 });

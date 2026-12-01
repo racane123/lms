@@ -11,6 +11,7 @@ import { getQuizResults } from "@/features/quizzes/service";
 import { formatDate } from "@/lib/format";
 import { orNotFound } from "@/lib/page-guard";
 import { requireRole } from "@/lib/session";
+import {displayEmail} from "@/lib/student-id";
 
 export default async function QuizResultsPage({ params }: { params: Promise<{ id: string; quizId: string }> }) {
   const { id, quizId } = await params;
@@ -65,7 +66,7 @@ export default async function QuizResultsPage({ params }: { params: Promise<{ id
                       <TableRow key={a.id}>
                         <TableCell>
                           <div className="font-medium">{a.user.name}</div>
-                          <div className="text-xs text-muted-foreground">{a.user.email}</div>
+                          <div className="text-xs text-muted-foreground">{displayEmail(a.user.email)}</div>
                         </TableCell>
                         <TableCell>{a.score}%</TableCell>
                         <TableCell><Badge variant={a.passed ? "default" : "destructive"}>{a.passed ? "Passed" : "Not passed"}</Badge></TableCell>

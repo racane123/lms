@@ -9,12 +9,16 @@ import { PageHeader } from "@/components/shared/page-header";
 import { SubmitButton } from "@/components/shared/submit-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { resetPasswordAction } from "@/features/accounts/actions";
+import { CreateAccountForm } from "@/features/accounts/components/create-account-form";
 import { changeRoleAction, setUserActiveAction } from "@/features/users/actions";
 import { listUsers } from "@/features/users/service";
 import { formatDate } from "@/lib/format";
 import { requireRole } from "@/lib/session";
+import { displayEmail } from "@/lib/student-id";
 
 const roles: Role[] = ["STUDENT", "INSTRUCTOR", "ADMIN"];
 const PAGE_SIZE = 25;
@@ -45,10 +49,22 @@ export default async function AdminUsersPage({
   return (
     <AppShell ctx={ctx}>
       <div className="mx-auto max-w-6xl">
-        <PageHeader title="Users" description={`${total} user${total === 1 ? "" : "s"}. Filter by role to manage students and instructors.`} />
+        <PageHeader
+          title="Users"
+          description={`${total} user${total === 1 ? "" : "s"}.`}
+          actions={<Button asChild variant="outline" size="sm"><Link href="/admin/users/import">Import students</Link></Button>}
+        />
+
+        <details className="mb-4 rounded-lg border bg-background">
+          <summary className="cursor-pointer px-4 py-3 text-sm font-medium">Create an account</summary>
+          <Card className="border-0 shadow-none">
+            <CardHeader className="pt-0"><CardTitle className="text-sm font-normal text-muted-foreground">A temporary password is generated and shown once. The person must change it at first login.</CardTitle></CardHeader>
+            <CardContent><CreateAccountForm /></CardContent>
+          </Card>
+        </details>
 
         <form method="get" className="mb-4 flex flex-wrap items-center gap-3" role="search">
-          <Input name="q" defaultValue={q} placeholder="Search name or email" aria-label="Search users" className="max-w-xs" />
+          <Input name="q" defaultValue={q} placeholder="Search name, email or student ID" aria-label="Search users" className="max-w-xs" />
           <NativeSelect name="role" defaultValue={role ?? ""} aria-label="Role">
             <option value="">All roles</option>
             {roles.map((r) => <option key={r} value={r}>{r.toLowerCase()}</option>)}
@@ -80,7 +96,7 @@ export default async function AdminUsersPage({
                     <TableRow key={u.id}>
                       <TableCell>
                         <div className="font-medium">{u.name}{isSelf && <span className="text-xs text-muted-foreground"> (you)</span>}</div>
-                        <div className="text-xs text-muted-foreground">{u.email}</div>
+                        <div className="text-xs text-muted-foreground">{u.studentId ? `ID ${u.studentId}` : displayEmail(u.email)}</div>
                       </TableCell>
                       <TableCell>
                         {isSelf ? <Badge variant="secondary">{u.role.toLowerCase()}</Badge> : (
@@ -93,15 +109,23 @@ export default async function AdminUsersPage({
                           </ActionForm>
                         )}
                       </TableCell>
-                      <TableCell><Badge variant={u.isActive ? "default" : "destructive"}>{u.isActive ? "Active" : "Deactivated"}</Badge></TableCell>
+                      <TableCell className="space-x-1">
+                        <Badge variant={u.isActive ? "default" : "destructive"}>{u.isActive ? "Active" : "Deactivated"}</Badge>
+                        {u.mustChangePassword && <Badge variant="outline">Setup pending</Badge>}
+                      </TableCell>
                       <TableCell>{formatDate(u.createdAt)}</TableCell>
                       <TableCell className="text-right">
                         {!isSelf && (
-                          u.isActive ? (
-                            <InlineAction action={setUserActiveAction} fields={{ id: u.id, active: "false" }} variant="outline" confirm={`Deactivate ${u.name}? They will be signed out immediately.`}>Deactivate</InlineAction>
-                          ) : (
-                            <InlineAction action={setUserActiveAction} fields={{ id: u.id, active: "true" }} variant="outline">Activate</InlineAction>
-                          )
+                          <div className="flex flex-wrap items-start justify-end gap-1">
+                            <InlineAction action={resetPasswordAction} fields={{ id: u.id }} variant="outline" confirm={`Reset the password for ${u.name}? Their current password will stop working and they'll be signed out.`}>
+                              Reset password
+                            </InlineAction>
+                            {u.isActive ? (
+                              <InlineAction action={setUserActiveAction} fields={{ id: u.id, active: "false" }} variant="outline" confirm={`Deactivate ${u.name}? They will be signed out immediately.`}>Deactivate</InlineAction>
+                            ) : (
+                              <InlineAction action={setUserActiveAction} fields={{ id: u.id, active: "true" }} variant="outline">Activate</InlineAction>
+                            )}
+                          </div>
                         )}
                       </TableCell>
                     </TableRow>

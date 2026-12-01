@@ -11,6 +11,7 @@ import { removeAvatarAction, updateProfileAction, uploadAvatarAction } from "@/f
 import { ChangePasswordForm } from "@/features/profile/components/change-password-form";
 import { getMyProfile } from "@/features/profile/service";
 import { requireUser } from "@/lib/session";
+import { displayEmail } from "@/lib/student-id";
 
 export default async function ProfilePage() {
   const ctx = await requireUser();
@@ -19,8 +20,7 @@ export default async function ProfilePage() {
   return (
     <AppShell ctx={ctx}>
       <div className="mx-auto max-w-2xl space-y-6">
-        <PageHeader title="Profile settings" description={`${me.email} · ${me.role.toLowerCase()}`} />
-
+        <PageHeader title="Profile settings" description={`${displayEmail(me.email)} · ${me.role.toLowerCase()}`} />
         <Card>
           <CardHeader><CardTitle className="text-base">Photo</CardTitle></CardHeader>
           <CardContent className="space-y-3">

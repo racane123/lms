@@ -55,6 +55,8 @@ model Organization {
   name          String
   slug          String         @unique
   allowRegistration Boolean  @default(true)   // new
+  privacyNotice        String? @db.Text
+  privacyNoticeVersion Int     @default(0)
   createdAt     DateTime       @default(now())
   updatedAt     DateTime       @updatedAt
   users         User[]
@@ -77,7 +79,10 @@ model User {
   organization   Organization @relation(fields: [organizationId], references: [id])
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
-
+  studentId              String?   @unique
+  mustChangePassword     Boolean   @default(false)
+  privacyAcceptedVersion Int       @default(0)
+  privacyAcceptedAt      DateTime?
   sessions      Session[]
   accounts      Account[]
   profile       Profile?

@@ -7,6 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { getInstructorStudents } from "@/features/dashboard/service";
 import { formatDate } from "@/lib/format";
 import { requireRole } from "@/lib/session";
+import {displayEmail} from "@/lib/student-id";
 
 export default async function InstructorStudentsPage() {
   const ctx = await requireRole("INSTRUCTOR", "ADMIN");
@@ -33,7 +34,7 @@ export default async function InstructorStudentsPage() {
                   <TableRow key={r.id}>
                     <TableCell>
                       <div className="font-medium">{r.user.name}</div>
-                      <div className="text-xs text-muted-foreground">{r.user.email}</div>
+                      <div className="text-xs text-muted-foreground">{displayEmail(r.user.email)}</div>
                     </TableCell>
                     <TableCell>{r.course.title}</TableCell>
                     <TableCell>
