@@ -64,6 +64,8 @@ model Organization {
   categories    Category[]
   notifications Notification[]
   activityLogs  ActivityLog[]
+  terms    AcademicTerm[]
+  sections Section[]
 }
 
 // ---------- Auth (Better Auth core tables + our fields) ----------
@@ -89,6 +91,8 @@ model User {
   coursesTaught Course[]
   enrollments   Enrollment[]
   progress      LessonProgress[]
+  sectionMemberships SectionMember[]
+  advisedSections    Section[]       @relation("SectionAdviser")
   attempts      QuizAttempt[]
   notifications Notification[]
   activityLogs  ActivityLog[]
@@ -183,6 +187,8 @@ model Course {
   modules     Module[]
   enrollments Enrollment[]
   quizzes     Quiz[]
+  enrollmentMode EnrollmentMode @default(OPEN)
+  sections       CourseSection[]
 
   @@unique([organizationId, slug])
   @@index([organizationId, status])
@@ -247,6 +253,7 @@ model Enrollment {
   lastLessonId String?
   progress     LessonProgress[]
 
+  source EnrollmentSource @default(SELF)
   @@unique([userId, courseId])
   @@index([courseId, status])
 }
@@ -370,4 +377,72 @@ model ActivityLog {
   createdAt      DateTime     @default(now())
 
   @@index([organizationId, createdAt])
+}
+
+enum EnrollmentMode {
+OPEN
+RESTRICTED
+}
+enum EnrollmentSource {
+SELF
+SECTION
+MANUAL
+}
+
+model AcademicTerm {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  name           String
+  isCurrent      Boolean      @default(false)
+  sections       Section[]
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@unique([organizationId, name])
+  @@index([organizationId, isCurrent])
+}
+
+model Section {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  termId         String
+  term           AcademicTerm @relation(fields: [termId], references: [id])
+  name           String
+  gradeLevel     String?
+  adviserId      String?
+  adviser        User?        @relation("SectionAdviser", fields: [adviserId], references: [id], onDelete: SetNull)
+  members        SectionMember[]
+  courses        CourseSection[]
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@unique([termId, name])
+  @@index([organizationId])
+}
+
+model SectionMember {
+  id        String   @id @default(cuid())
+  sectionId String
+  section   Section  @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  termId    String   // copied from the section: one section per student per term
+  createdAt DateTime @default(now())
+
+  @@unique([userId, termId])
+  @@index([sectionId])
+}
+
+model CourseSection {
+  id        String   @id @default(cuid())
+  courseId  String
+  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  sectionId String
+  section   Section  @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([courseId, sectionId])
+  @@index([sectionId])
 }
