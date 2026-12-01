@@ -1,4 +1,6 @@
 import { db } from "@/lib/db";
+import { Prisma } from "@prisma/client";
+import { ConflictError } from "@/lib/errors";
 
 const courseOwner = { select: { id: true, title: true, instructorId: true, organizationId: true } } as const;
 
@@ -82,16 +84,23 @@ export const quizRepo = {
       select: { id: true, score: true, passed: true, submittedAt: true },
     }),
 
-  createAttempt: (
-    quizId: string, userId: string,
-    r: { score: number; passed: boolean; answers: { questionId: string; selectedOptionId: string | null; isCorrect: boolean }[] },
-  ) =>
-    db.quizAttempt.create({
-      data: {
-        quizId, userId, score: r.score, passed: r.passed, submittedAt: new Date(),
-        answers: { create: r.answers },
-      },
-    }),
+    /** Count-and-insert in one SERIALIZABLE transaction so parallel submits can't exceed the limit. */
+    createAttempt: (
+      quizId: string, userId: string, maxAttempts: number | null,
+      r: { score: number; passed: boolean; answers: { questionId: string; selectedOptionId: string | null; isCorrect: boolean }[] },
+    ) =>
+      db.$transaction(
+        async (tx) => {
+          if (maxAttempts !== null) {
+            const used = await tx.quizAttempt.count({ where: { quizId, userId, submittedAt: { not: null } } });
+            if (used >= maxAttempts) throw new ConflictError("You've used all of your attempts for this quiz.");
+          }
+          return tx.quizAttempt.create({
+            data: { quizId, userId, score: r.score, passed: r.passed, submittedAt: new Date(), answers: { create: r.answers } },
+          });
+        },
+        { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+      ),
 
   attemptDetail: (id: string) =>
     db.quizAttempt.findUnique({

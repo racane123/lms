@@ -11,10 +11,15 @@ import { getCourseForEdit, listCategories } from "@/features/courses/service";
 import { CurriculumManager } from "@/features/curriculum/components/curriculum-manager";
 import { orNotFound } from "@/lib/page-guard";
 import { requireRole } from "@/lib/session";
+import { ReassignInstructorForm } from "@/features/courses/components/reassign-instructor-form";
+import { ThumbnailCard } from "@/features/courses/components/thumbnail-card";
+import { AnnouncementForm } from "@/features/notifications/components/announcement-form";
+import { listInstructors } from "@/features/users/service";
 
 export default async function CourseEditorPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const ctx = await requireRole("INSTRUCTOR", "ADMIN");
+  const instructors = ctx.role === "ADMIN" ? await listInstructors(ctx) : [];
   const [course, categories] = await Promise.all([
     orNotFound(getCourseForEdit(ctx, id)),
     listCategories(ctx.organizationId),
@@ -47,6 +52,26 @@ export default async function CourseEditorPage({ params }: { params: Promise<{ i
           <div className="space-y-6">
             <Card>
               <CardHeader><CardTitle className="text-base">Course details</CardTitle></CardHeader>
+              <Card>
+                <CardHeader><CardTitle className="text-base">Thumbnail</CardTitle></CardHeader>
+                <CardContent><ThumbnailCard courseId={course.id} url={course.thumbnailUrl} /></CardContent>
+              </Card>
+
+              {ctx.role === "ADMIN" && (
+                <Card>
+                  <CardHeader><CardTitle className="text-base">Instructor</CardTitle></CardHeader>
+                  <CardContent>
+                    <ReassignInstructorForm courseId={course.id} currentId={course.instructorId} instructors={instructors} />
+                  </CardContent>
+                </Card>
+              )}
+
+              {course.status === "PUBLISHED" && (
+                <Card>
+                  <CardHeader><CardTitle className="text-base">Announcement</CardTitle></CardHeader>
+                  <CardContent><AnnouncementForm courseId={course.id} /></CardContent>
+                </Card>
+              )}
               <CardContent>
                 <CourseForm
                   categories={categories}

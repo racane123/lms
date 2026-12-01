@@ -4,6 +4,9 @@ import { assertCan, type Ctx } from "@/lib/permissions";
 import type { z } from "zod";
 import { curriculumRepo } from "./repository";
 import type { addLessonSchema, addModuleSchema, renameModuleSchema, updateLessonSchema } from "./schemas";
+import { notifyCourseStudents } from "@/features/notifications/service";
+import { materialRepo } from "@/features/materials/repository";
+import { deleteStoredFiles } from "@/lib/storage";
 
 type Owner = { instructorId: string; organizationId: string };
 const authorize = (ctx: Ctx, c: Owner) =>
@@ -38,7 +41,9 @@ export async function renameModule(ctx: Ctx, input: z.infer<typeof renameModuleS
 }
 export async function deleteModule(ctx: Ctx, id: string) {
   await loadModule(ctx, id);
+  const keys = await materialRepo.keysForModule(id);
   await curriculumRepo.deleteModule(id);
+  await deleteStoredFiles(keys);
 }
 export async function moveModule(ctx: Ctx, id: string, dir: "up" | "down") {
   const mod = await loadModule(ctx, id);
@@ -48,6 +53,12 @@ export async function moveModule(ctx: Ctx, id: string, dir: "up" | "down") {
 export async function addLesson(ctx: Ctx, input: z.infer<typeof addLessonSchema>) {
   const mod = await loadModule(ctx, input.moduleId);
   await curriculumRepo.createLesson(mod.id, input.title, input.type, await curriculumRepo.nextLessonPosition(mod.id));
+  if (mod.course.status === "PUBLISHED") {
+    // dedupe: at most one unread "new lesson" notice per student per course
+    await notifyCourseStudents(ctx.organizationId, mod.course.id, {
+      type: "COURSE_UPDATE", title: `New lesson in ${mod.course.title}`, body: input.title, link: `/learn/${mod.course.id}`,
+    }, { dedupe: true });
+  }
 }
 export async function updateLesson(ctx: Ctx, input: z.infer<typeof updateLessonSchema>) {
   await loadLesson(ctx, input.id);
@@ -60,7 +71,9 @@ export async function updateLesson(ctx: Ctx, input: z.infer<typeof updateLessonS
 }
 export async function deleteLesson(ctx: Ctx, id: string) {
   await loadLesson(ctx, id);
+  const keys = await materialRepo.keysForLesson(id);
   await curriculumRepo.deleteLesson(id);
+  await deleteStoredFiles(keys);
 }
 export async function moveLesson(ctx: Ctx, id: string, dir: "up" | "down") {
   const lesson = await loadLesson(ctx, id);

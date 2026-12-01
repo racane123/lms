@@ -5,6 +5,7 @@ import { logActivity } from "@/lib/activity";
 import { ConflictError, NotFoundError } from "@/lib/errors";
 import { assertCan, type Ctx } from "@/lib/permissions";
 import { enrollmentRepo } from "./repository";
+import { notifyUsers } from "@/features/notifications/service";
 
 export async function enroll(ctx: Ctx, courseId: string) {
   assertCan(ctx, "course:enroll");
@@ -18,6 +19,9 @@ export async function enroll(ctx: Ctx, courseId: string) {
   try {
     const enrollment = await enrollmentRepo.create(ctx.userId, courseId);
     await logActivity(ctx, "enrollment.created", "Enrollment", enrollment.id, { courseId, title: course.title });
+    await notifyUsers(ctx.organizationId, [ctx.userId], {
+      type: "ENROLLMENT", title: `You're enrolled in ${course.title}`, link: `/learn/${course.id}`,
+    });
   } catch (e) {
     // Two simultaneous requests: the unique (userId, courseId) constraint is the real guard.
     if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {

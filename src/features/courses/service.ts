@@ -5,6 +5,13 @@ import { assertCan, type Ctx } from "@/lib/permissions";
 import { slugify } from "@/lib/slug";
 import type { CourseInput } from "./schemas";
 import { courseRepo } from "./repository";
+import { randomUUID } from "crypto";
+import { rateLimit } from "@/lib/rate-limit";
+import { readUpload } from "@/lib/storage/validate";
+import { userRepo } from "@/features/users/repository";
+import { materialRepo } from "@/features/materials/repository";
+// extend the existing storage import:
+import { deleteStoredFiles, getStorage, keyFromUrl } from "@/lib/storage";
 
 // ----- Public reads (organization is resolved by the caller, never from user input) -----
 export const listCatalog = (orgId: string, f: { q?: string; categorySlug?: string; level?: CourseLevel }) =>
@@ -93,4 +100,34 @@ export async function deleteCourse(ctx: Ctx, id: string) {
   }
   await courseRepo.delete(id);
   await logActivity(ctx, "course.deleted", "Course", id, { title: course.title });
+}
+
+export async function setThumbnail(ctx: Ctx, courseId: string, file: unknown) {
+  const course = await getCourseForEdit(ctx, courseId);
+  rateLimit(`upload:${ctx.userId}`, 20, 10 * 60 * 1000);
+  const { buffer, ext, mime } = await readUpload(file, "image");
+  const storage = getStorage();
+  const { url } = await storage.upload({ key: `thumbnails/${course.id}/${randomUUID()}.${ext}`, data: buffer, contentType: mime });
+  await courseRepo.update(course.id, { thumbnailUrl: url });
+  const oldKey = course.thumbnailUrl ? keyFromUrl(course.thumbnailUrl) : null;
+  if (oldKey) await storage.delete(oldKey).catch(() => {});
+}
+
+export async function removeThumbnail(ctx: Ctx, courseId: string) {
+  const course = await getCourseForEdit(ctx, courseId);
+  await courseRepo.update(course.id, { thumbnailUrl: null });
+  const oldKey = course.thumbnailUrl ? keyFromUrl(course.thumbnailUrl) : null;
+  if (oldKey) await getStorage().delete(oldKey).catch(() => {});
+}
+
+export async function reassignInstructor(ctx: Ctx, courseId: string, instructorId: string) {
+  assertCan(ctx, "user:manage");
+  const course = await courseRepo.findById(ctx.organizationId, courseId);
+  if (!course) throw new NotFoundError("Course not found.");
+  const target = await userRepo.find(ctx.organizationId, instructorId);
+  if (!target || !target.isActive || target.role === "STUDENT") {
+    throw new AppError("Choose an active instructor or administrator.");
+  }
+  await courseRepo.update(courseId, { instructorId });
+  await logActivity(ctx, "course.reassigned", "Course", courseId, { instructorId });
 }

@@ -13,11 +13,19 @@ import { updateLessonAction } from "@/features/curriculum/actions";
 import { getLessonForEdit } from "@/features/curriculum/service";
 import { orNotFound } from "@/lib/page-guard";
 import { requireRole } from "@/lib/session";
+import { MaterialsPanel } from "@/features/materials/components/materials-panel";
+import { listMaterials } from "@/features/materials/service";
+import { CardHeader, CardTitle } from "@/components/ui/card";
+
+
+
 
 export default async function LessonEditorPage({ params }: { params: Promise<{ id: string; lessonId: string }> }) {
   const { id, lessonId } = await params;
   const ctx = await requireRole("INSTRUCTOR", "ADMIN");
   const lesson = await orNotFound(getLessonForEdit(ctx, lessonId, id));
+  const materials = await orNotFound(listMaterials(ctx, lessonId));
+
 
   return (
     <AppShell ctx={ctx}>
@@ -52,6 +60,10 @@ export default async function LessonEditorPage({ params }: { params: Promise<{ i
               </div>
               <SubmitButton>Save lesson</SubmitButton>
             </ActionForm>
+            <Card className="mt-6">
+              <CardHeader><CardTitle className="text-base">Downloadable resources</CardTitle></CardHeader>
+              <CardContent><MaterialsPanel lessonId={lesson.id} materials={materials} /></CardContent>
+            </Card>
           </CardContent>
         </Card>
       </div>

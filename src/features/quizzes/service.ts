@@ -6,6 +6,9 @@ import { assertCan, type Action, type Ctx } from "@/lib/permissions";
 import { gradeQuiz } from "./grading";
 import { quizRepo } from "./repository";
 import type { QuestionInput, QuizInput } from "./schemas";
+import { notifyUsers } from "@/features/notifications/service";
+import { Prisma } from "@prisma/client";
+
 
 const LOCKED = "This quiz already has attempts, so its questions can't be changed. Unpublish it and create a new quiz instead.";
 
@@ -151,8 +154,23 @@ export async function submitQuiz(ctx: Ctx, courseId: string, quizId: string, ans
   if (questions.length === 0) throw new AppError("This quiz has no questions yet.");
 
   const result = gradeQuiz(questions, answers, quiz.passingScore);
-  const attempt = await quizRepo.createAttempt(quizId, ctx.userId, result);
+  let attempt;
+
+  try {
+      attempt = await quizRepo.createAttempt(quizId, ctx.userId, quiz.maxAttempts, result);
+    } catch (e) {
+      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2034") {
+        throw new ConflictError("Your submission clashed with another one. Please try again.");
+      }
+      throw e;
+    }
   await logActivity(ctx, "quiz.submitted", "QuizAttempt", attempt.id, { quizId, score: result.score, passed: result.passed });
+  await notifyUsers(ctx.organizationId, [ctx.userId], {
+    type: "QUIZ_RESULT",
+    title: `Quiz result: ${result.score}%`,
+    body: `${quiz.title}: ${result.passed ? "Passed" : "Not passed"}`,
+    link: `/learn/${courseId}/quizzes/${quizId}/attempts/${attempt.id}`,
+  });
   return attempt;
 }
 

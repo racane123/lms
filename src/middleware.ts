@@ -1,9 +1,11 @@
+
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionCookie } from "better-auth/cookies";
 
 const protectedPrefixes = [
   "/admin", "/instructor", "/dashboard", "/my-learning",
   "/learn", "/quiz", "/profile", "/notifications", "/home",
+  "/progress",
 ];
 
 export function middleware(req: NextRequest) {

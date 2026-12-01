@@ -1,7 +1,11 @@
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { db } from "./db";
-import { getDefaultOrganizationId } from "./tenant";
+
+import { APIError } from "better-auth/api";
+import { sendEmail } from "./email";
+import { getDefaultOrganization } from "./tenant"; // replaces the getDefaultOrganizationId import
+//import { getDefaultOrganizationId } from "./tenant";
 
 export const auth = betterAuth({
   database: prismaAdapter(db, { provider: "postgresql" }),
@@ -13,7 +17,11 @@ export const auth = betterAuth({
     minPasswordLength: 8,
     // Extension point: swap for a real email service in Phase 4+.
     sendResetPassword: async ({ user, url }) => {
-      console.log(`[dev] Password reset for ${user.email}: ${url}`);
+      await sendEmail({
+        to: user.email,
+        subject: "Reset your password",
+        text: `Use this link to reset your password:\n${url}\n\nIf you didn't request this, you can ignore this email.`,
+      });
     },
   },
 
@@ -32,20 +40,25 @@ export const auth = betterAuth({
     user: {
       create: {
         before: async (user) => {
-          const organizationId = await getDefaultOrganizationId();
-          return { data: { ...user, organizationId } };
+          const org = await getDefaultOrganization();
+          if (!org.allowRegistration) {
+            throw new APIError("FORBIDDEN", { message: "Registration is currently closed." });
+          }
+          return { data: { ...user, organizationId: org.id } };
         },
       },
     },
   },
 
   rateLimit: {
-    enabled: true,
+    enabled: process.env.DISABLE_AUTH_RATE_LIMIT !== "true",
     window: 60,
     max: 100,
     customRules: {
       "/sign-in/email": { window: 60, max: 5 },
       "/sign-up/email": { window: 60, max: 5 },
+      "/request-password-reset": { window: 60, max: 3 },
+      "/forget-password": { window: 60, max: 3 },
     },
   },
 });

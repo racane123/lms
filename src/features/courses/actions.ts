@@ -6,6 +6,7 @@ import { runAction } from "@/lib/action-runner";
 import { idSchema } from "@/lib/zod-helpers";
 import { courseInputSchema, courseStatusSchema } from "./schemas";
 import { createCourse, deleteCourse, setCourseStatus, updateCourse } from "./service";
+import { reassignInstructor, removeThumbnail, setThumbnail } from "./service";
 
 const STAFF = ["INSTRUCTOR", "ADMIN"] as const;
 const PATHS = ["/instructor/courses", "/instructor/courses/[id]", "/admin/courses", "/courses", "/courses/[slug]"];
@@ -41,3 +42,14 @@ export async function deleteCourseAction(_: FormState, fd: FormData): Promise<Fo
   if (out.to) redirect(out.to);
   return result;
 }
+
+export const uploadThumbnailAction = async (_: FormState, fd: FormData) =>
+  runAction([...STAFF], (ctx) => setThumbnail(ctx, idSchema.parse(fd.get("id")), fd.get("file")),
+    { success: "Thumbnail updated.", revalidate: PATHS });
+
+export const removeThumbnailAction = async (_: FormState, fd: FormData) =>
+  runAction([...STAFF], (ctx) => removeThumbnail(ctx, idSchema.parse(fd.get("id"))), { revalidate: PATHS });
+
+export const reassignInstructorAction = async (_: FormState, fd: FormData) =>
+  runAction(["ADMIN"], (ctx) => reassignInstructor(ctx, idSchema.parse(fd.get("id")), idSchema.parse(fd.get("instructorId"))),
+    { success: "Instructor updated.", revalidate: PATHS });

@@ -31,7 +31,7 @@ export default async function CatalogPage({
   return (
     <>
       <PublicHeader />
-      <main className="mx-auto max-w-6xl px-6 py-10">
+      <main id="main-content" className="mx-auto max-w-6xl px-6 py-10">
         <h1 className="text-3xl font-semibold tracking-tight">Course catalog</h1>
         <p className="mt-1 text-muted-foreground">Browse free courses and start learning.</p>
 

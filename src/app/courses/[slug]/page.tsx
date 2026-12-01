@@ -26,8 +26,12 @@ export default async function CourseDetailPage({ params }: { params: Promise<{ s
   return (
     <>
       <PublicHeader />
-      <main className="mx-auto grid max-w-6xl gap-8 px-6 py-10 lg:grid-cols-3">
+      <main id="main-content" className="mx-auto grid max-w-6xl gap-8 px-6 py-10 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
+          {course.thumbnailUrl && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={course.thumbnailUrl} alt="" className="aspect-video w-full rounded-lg border object-cover" />
+          )}
           <div>
             <div className="mb-3 flex flex-wrap gap-2">
               {course.category && <Badge variant="secondary">{course.category.name}</Badge>}

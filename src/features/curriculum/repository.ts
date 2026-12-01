@@ -2,7 +2,7 @@ import type { LessonType } from "@prisma/client";
 import { db } from "@/lib/db";
 import { moveItem } from "@/lib/reorder";
 
-const courseOwner = { select: { id: true, instructorId: true, organizationId: true } } as const;
+const courseOwner = { select: { id: true, title: true, status: true, instructorId: true, organizationId: true } } as const;
 
 export const curriculumRepo = {
   moduleWithCourse: (orgId: string, id: string) =>

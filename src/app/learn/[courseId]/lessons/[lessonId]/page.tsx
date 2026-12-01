@@ -13,6 +13,8 @@ import { getLessonView } from "@/features/learning/service";
 import { orNotFound } from "@/lib/page-guard";
 import { requireRole } from "@/lib/session";
 import { toEmbedUrl } from "@/lib/video";
+import { formatBytes } from "@/lib/format"
+
 
 export default async function LessonPage({ params }: { params: Promise<{ courseId: string; lessonId: string }> }) {
   const { courseId, lessonId } = await params;
@@ -71,7 +73,19 @@ export default async function LessonPage({ params }: { params: Promise<{ courseI
             {v.lesson.content
               ? <LessonContent markdown={v.lesson.content} />
               : !v.lesson.videoUrl && <p className="text-sm text-muted-foreground">This lesson has no content yet.</p>}
-
+            {v.lesson.materials.length > 0 && (
+              <section aria-labelledby="resources">
+                <h3 id="resources" className="mb-2 text-sm font-semibold">Resources</h3>
+                <ul className="space-y-1 text-sm">
+                  {v.lesson.materials.map((m) => (
+                    <li key={m.id}>
+                      <a href={`/api/files/${m.fileKey}`} className="underline">{m.fileName}</a>{" "}
+                      <span className="text-xs text-muted-foreground">({formatBytes(m.sizeBytes)})</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
             <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
               <div className="flex gap-2">
                 {v.prevId && <Button asChild variant="outline" size="sm"><Link href={`/learn/${courseId}/lessons/${v.prevId}`}>← Previous</Link></Button>}

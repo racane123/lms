@@ -18,11 +18,9 @@ export const localStorageService: StorageService = {
     await fs.writeFile(full, data);
     return { key, url: this.getUrl(key) };
   },
+  read: (key) => fs.readFile(safePath(key)),
   async delete(key) {
     await fs.rm(safePath(key), { force: true });
   },
-  // The file-serving route (with auth checks) is added in Phase 4.
-  getUrl(key) {
-    return `/api/files/${key}`;
-  },
+  getUrl: (key) => `/api/files/${key}`,
 };

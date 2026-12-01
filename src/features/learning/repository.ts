@@ -29,7 +29,10 @@ export const learningRepo = {
   lesson: (courseId: string, lessonId: string) =>
     db.lesson.findFirst({
       where: { id: lessonId, module: { courseId } },
-      select: { id: true, title: true, type: true, content: true, videoUrl: true, moduleId: true },
+      select: {
+        id: true, title: true, type: true, content: true, videoUrl: true, moduleId: true,
+        materials: { orderBy: { createdAt: "asc" }, select: { id: true, fileName: true, fileKey: true, sizeBytes: true } },
+      },
     }),
 
   completedIds: async (enrollmentId: string) =>

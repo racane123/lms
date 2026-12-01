@@ -30,11 +30,11 @@ export async function createQuizAction(_: FormState, fd: FormData): Promise<Form
   return result;
 }
 
-export const updateQuizAction = (_: FormState, fd: FormData) =>
+export const updateQuizAction = async (_: FormState, fd: FormData) =>
   runAction([...STAFF], (ctx) => updateQuiz(ctx, idSchema.parse(fd.get("id")), quizInputSchema.parse(data(fd))),
     { success: "Quiz saved.", revalidate: PATHS });
 
-export const setQuizPublishedAction = (_: FormState, fd: FormData) =>
+export const setQuizPublishedAction = async (_: FormState, fd: FormData) =>
   runAction([...STAFF], (ctx) => setQuizPublished(ctx, idSchema.parse(fd.get("id")), fd.get("published") === "true"),
     { revalidate: PATHS });
 
@@ -48,15 +48,15 @@ export async function deleteQuizAction(_: FormState, fd: FormData): Promise<Form
   return result;
 }
 
-export const addQuestionAction = (_: FormState, fd: FormData) =>
+export const addQuestionAction = async (_: FormState, fd: FormData) =>
   runAction([...STAFF], (ctx) => addQuestion(ctx, idSchema.parse(fd.get("quizId")), questionSchema.parse(data(fd))),
     { success: "Question added.", revalidate: PATHS });
 
-export const updateQuestionAction = (_: FormState, fd: FormData) =>
+export const updateQuestionAction = async (_: FormState, fd: FormData) =>
   runAction([...STAFF], (ctx) => updateQuestion(ctx, idSchema.parse(fd.get("id")), questionSchema.parse(data(fd))),
     { success: "Question saved.", revalidate: PATHS });
 
-export const deleteQuestionAction = (_: FormState, fd: FormData) =>
+export const deleteQuestionAction = async (_: FormState, fd: FormData) =>
   runAction([...STAFF], (ctx) => deleteQuestion(ctx, idSchema.parse(fd.get("id"))), { revalidate: PATHS });
 
 export async function submitQuizAction(_: FormState, fd: FormData): Promise<FormState> {

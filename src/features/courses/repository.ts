@@ -6,6 +6,7 @@ const cardSelect = {
   instructor: { select: { name: true } },
   category: { select: { name: true } },
   _count: { select: { enrollments: true, modules: true } },
+  thumbnailUrl: true,
 } satisfies Prisma.CourseSelect;
 
 export const courseRepo = {

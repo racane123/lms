@@ -88,3 +88,62 @@ export async function getStudentDashboard(ctx: Ctx) {
 
   return { items, completed, inProgress, overall, recentActivity };
 }
+
+export async function getInstructorStudents(ctx: Ctx) {
+  assertCan(ctx, "course:create");
+  const org = ctx.organizationId;
+  const mine = { organizationId: org, instructorId: ctx.userId };
+
+  const [enrollments, attempts] = await Promise.all([
+    db.enrollment.findMany({
+      where: { course: mine }, orderBy: { enrolledAt: "desc" }, take: 500,
+      select: {
+        id: true, courseId: true, userId: true, status: true, enrolledAt: true,
+        user: { select: { name: true, email: true } }, course: { select: { title: true } },
+      },
+    }),
+    db.quizAttempt.findMany({
+      where: { submittedAt: { not: null }, quiz: { course: mine } },
+      select: { userId: true, score: true, quiz: { select: { courseId: true } } },
+      take: 5000,
+    }),
+  ]);
+  const progress = await summaryForEnrollments(enrollments.map((e) => ({ id: e.id, courseId: e.courseId })));
+
+  const quiz = new Map<string, { sum: number; n: number }>();
+  for (const a of attempts) {
+    const k = `${a.userId}:${a.quiz.courseId}`;
+    const cur = quiz.get(k) ?? { sum: 0, n: 0 };
+    quiz.set(k, { sum: cur.sum + (a.score ?? 0), n: cur.n + 1 });
+  }
+
+  return enrollments.map((e) => {
+    const q = quiz.get(`${e.userId}:${e.courseId}`);
+    return { ...e, progress: progress.get(e.id)!, quizAvg: q ? Math.round(q.sum / q.n) : null, quizAttempts: q?.n ?? 0 };
+  });
+}
+
+export async function getStudentProgress(ctx: Ctx) {
+  assertCan(ctx, "course:enroll"); // student-only capability
+  const enrollments = await enrollmentRepo.listByUser(ctx.userId);
+  const progress = await summaryForEnrollments(enrollments.map((e) => ({ id: e.id, courseId: e.courseId })));
+
+  const quizzes = await db.quiz.findMany({
+    where: { isPublished: true, courseId: { in: enrollments.map((e) => e.courseId) } },
+    orderBy: { createdAt: "asc" },
+    select: {
+      id: true, title: true, courseId: true, passingScore: true,
+      attempts: { where: { userId: ctx.userId, submittedAt: { not: null } }, select: { score: true, passed: true } },
+    },
+  });
+
+  return enrollments.map((e) => ({
+    ...e,
+    progress: progress.get(e.id)!,
+    quizzes: quizzes.filter((q) => q.courseId === e.courseId).map((q) => ({
+      id: q.id, title: q.title, passingScore: q.passingScore, attempts: q.attempts.length,
+      best: q.attempts.length ? Math.max(...q.attempts.map((a) => a.score ?? 0)) : null,
+      passed: q.attempts.some((a) => a.passed),
+    })),
+  }));
+}
