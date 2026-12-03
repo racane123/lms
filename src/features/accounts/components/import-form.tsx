@@ -79,17 +79,23 @@ export function ImportForm() {
         <section aria-labelledby="preview-h" className="space-y-2">
           <h2 id="preview-h" className="font-semibold">
             {preview.counts.new} new · {preview.counts.exists} already exist · {preview.counts.invalid} problems
+            {preview.term ? ` · ${preview.counts.placements} to place in sections (${preview.term})` : ""}
           </h2>
           {preview.tooMany && <p role="alert" className="text-sm text-destructive">Only the first 1,000 rows are checked. Split the file.</p>}
           <div className="max-h-96 overflow-auto rounded-md border bg-background">
             <table className="w-full text-sm">
-              <thead className="sticky top-0 bg-muted text-left"><tr><th className="px-3 py-2">Line</th><th className="px-3 py-2">Student ID</th><th className="px-3 py-2">Name</th><th className="px-3 py-2">Status</th></tr></thead>
+              <thead className="sticky top-0 bg-muted text-left"><tr><th className="px-3 py-2">Line</th><th className="px-3 py-2">Student ID</th><th className="px-3 py-2">Name</th><th className="px-3 py-2">Section</th><th className="px-3 py-2">Status</th></tr></thead>
               <tbody>
                 {preview.rows.map((r) => (
                   <tr key={r.line} className="border-t">
                     <td className="px-3 py-1.5">{r.line}</td>
                     <td className="px-3 py-1.5">{r.studentId}</td>
                     <td className="px-3 py-1.5">{r.name}</td>
+                    <td className="px-3 py-1.5">
+                      {r.section ?? ""}
+                      {r.placement === "already" && <span className="text-xs text-muted-foreground"> (already there)</span>}
+                      {r.placement === "conflict" && <span className="text-xs text-amber-700"> (in another section; skipped)</span>}
+                    </td>
                     <td className="px-3 py-1.5">
                       {r.status === "new" && <Badge>New</Badge>}
                       {r.status === "exists" && <Badge variant="secondary">Already exists (skipped)</Badge>}
@@ -106,6 +112,10 @@ export function ImportForm() {
       {result && (
         <section aria-labelledby="result-h" className="space-y-3">
           <h2 id="result-h" className="font-semibold">{result.created.length} accounts created</h2>
+          {result.placed > 0 && <p className="text-sm">{result.placed} student{result.placed === 1 ? "" : "s"} placed in sections and enrolled in their courses.</p>}
+          {result.conflicts.length > 0 && (
+            <p className="text-sm text-amber-700">Already in a different section this term (not moved): {result.conflicts.map((c) => c.studentId).join(", ")}.</p>
+          )}
           <p role="alert" className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 print:border-0 print:bg-transparent">
             These temporary passwords are shown <strong>only now</strong> and are not stored anywhere readable. Download or print them before leaving this page. Students must change them at first login.
           </p>

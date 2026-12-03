@@ -17,6 +17,7 @@ export const navByRole: Record<Role, { label: string; href: string }[]> = {
     { label: "Course catalog", href: "/courses" },
     { label: "Notifications", href: "/notifications" },
     { label: "Profile", href: "/profile" },
+    { label: "Sections", href: "/admin/sections" },
   ],
   INSTRUCTOR: [
     { label: "Dashboard", href: "/instructor" },

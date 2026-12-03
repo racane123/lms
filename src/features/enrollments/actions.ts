@@ -5,6 +5,7 @@ import { runAction } from "@/lib/action-runner";
 import type { FormState } from "@/lib/action-state";
 import { idSchema } from "@/lib/zod-helpers";
 import { enroll } from "./service";
+import { addStudentToCourse, removeStudentFromCourse } from "./service";
 
 export async function enrollAction(_: FormState, fd: FormData): Promise<FormState> {
   const out: { to?: string } = {};
@@ -15,3 +16,10 @@ export async function enrollAction(_: FormState, fd: FormData): Promise<FormStat
   if (out.to) redirect(out.to);
   return result;
 }
+export const addStudentAction = async (_: FormState, fd: FormData) =>
+  runAction(["INSTRUCTOR", "ADMIN"], (ctx) => addStudentToCourse(ctx, idSchema.parse(fd.get("courseId")), String(fd.get("login") ?? "")),
+    { revalidate: ["/instructor/courses/[id]/students", "/dashboard", "/my-learning"] });
+
+export const removeStudentAction = async (_: FormState, fd: FormData) =>
+  runAction(["INSTRUCTOR", "ADMIN"], (ctx) => removeStudentFromCourse(ctx, idSchema.parse(fd.get("id"))),
+    { revalidate: ["/instructor/courses/[id]/students", "/dashboard", "/my-learning"] });

@@ -39,7 +39,7 @@ export default async function StudentDashboardPage() {
               <Card key={i.id}>
                 <CardContent className="space-y-3 p-5">
                   <div>
-                    <Link href={`/courses/${i.course.slug}`} className="font-semibold hover:underline">{i.course.title}</Link>
+                    <Link href={`/learn/${i.course.id}`} className="font-semibold hover:underline">{i.course.title}</Link>
                     <p className="text-xs text-muted-foreground">
                       {i.course.instructor.name} · {levelLabel[i.course.level]} · Enrolled {formatDate(i.enrolledAt)}
                     </p>

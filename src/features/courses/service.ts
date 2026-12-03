@@ -10,6 +10,7 @@ import { rateLimit } from "@/lib/rate-limit";
 import { readUpload } from "@/lib/storage/validate";
 import { userRepo } from "@/features/users/repository";
 import { materialRepo } from "@/features/materials/repository";
+import { syncCourse } from "@/features/sections/sync";
 // extend the existing storage import:
 import { deleteStoredFiles, getStorage, keyFromUrl } from "@/lib/storage";
 
@@ -61,6 +62,7 @@ export async function createCourse(ctx: Ctx, input: CourseInput) {
     organizationId: ctx.organizationId,
     instructorId: ctx.userId,
     title: input.title,
+    enrollmentMode: input.enrollmentMode,
     slug: await uniqueSlug(ctx.organizationId, input.title),
     description: input.description,
     categoryId: input.categoryId,
@@ -77,6 +79,7 @@ export async function updateCourse(ctx: Ctx, id: string, input: CourseInput) {
     title: input.title,
     description: input.description ?? null,
     categoryId: input.categoryId ?? null,
+    enrollmentMode: input.enrollmentMode,
     level: input.level,
   });
   await logActivity(ctx, "course.updated", "Course", id);
@@ -88,6 +91,8 @@ export async function setCourseStatus(ctx: Ctx, id: string, status: CourseStatus
     throw new AppError("Add at least one lesson before publishing this course.");
   }
   await courseRepo.setStatus(id, status);
+  // Publishing enrolls the sections already assigned to this course.
+  await syncCourse(ctx.organizationId, id);
   await logActivity(ctx, `course.${status.toLowerCase()}`, "Course", id, { title: course.title });
 }
 
@@ -98,7 +103,9 @@ export async function deleteCourse(ctx: Ctx, id: string) {
   if ((await courseRepo.countEnrollments(id)) > 0) {
     throw new ConflictError("This course has enrollments and can't be deleted. Archive it instead.");
   }
+  const keys = [...(await materialRepo.keysForCourse(id)), course.thumbnailUrl ? keyFromUrl(course.thumbnailUrl) : null];
   await courseRepo.delete(id);
+  await deleteStoredFiles(keys);
   await logActivity(ctx, "course.deleted", "Course", id, { title: course.title });
 }
 

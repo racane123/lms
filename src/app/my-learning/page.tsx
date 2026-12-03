@@ -15,7 +15,7 @@ function CourseRow({ i, cta }: { i: Item; cta: string }) {
     <Card>
       <CardContent className="flex flex-wrap items-center gap-4 p-4">
         <div className="min-w-0 flex-1 space-y-2">
-          <Link href={`/courses/${i.course.slug}`} className="font-medium hover:underline">{i.course.title}</Link>
+          <Link href={`/learn/${i.course.id}`} className="font-medium hover:underline">{i.course.title}</Link>
           <ProgressBar value={i.progress.percent} label={`${i.course.title} progress`} />
           <p className="text-xs text-muted-foreground">{i.progress.completed} of {i.progress.total} lessons ({i.progress.percent}%)</p>
         </div>

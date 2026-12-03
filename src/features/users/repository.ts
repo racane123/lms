@@ -1,5 +1,6 @@
 import type { Prisma, Role } from "@prisma/client";
 import { db } from "@/lib/db";
+import { normalizeStudentId } from "@/lib/student-id";
 
 export const userRepo = {
   async list(orgId: string, f: { q?: string; role?: Role; status?: "active" | "inactive"; page: number; pageSize: number }) {
@@ -8,7 +9,20 @@ export const userRepo = {
       ...(f.role && { role: f.role }),
       ...(f.status && { isActive: f.status === "active" }),
       ...(f.q && { OR: [{ name: { contains: f.q, mode: "insensitive" } }, { email: { contains: f.q, mode: "insensitive" } }] }),
+      ...(f.q && {
+        OR: [
+          { name: { contains: f.q, mode: "insensitive" } },
+          { email: { contains: f.q, mode: "insensitive" } },
+          { studentId: { contains: f.q, mode: "insensitive" } },
+        ],
+      }),
+      select: {
+        id: true, name: true, email: true, role: true, isActive: true, createdAt: true,
+        studentId: true, mustChangePassword: true,
+        _count: { select: { coursesTaught: true, enrollments: true } },
+      },
     };
+
     const [rows, total] = await Promise.all([
       db.user.findMany({
         where, orderBy: { createdAt: "desc" }, skip: (f.page - 1) * f.pageSize, take: f.pageSize,
@@ -17,7 +31,13 @@ export const userRepo = {
       db.user.count({ where }),
     ]);
     return { rows, total };
+
+
   },
+  findByLogin: (orgId: string, login: string) =>
+    db.user.findFirst({
+      where: { organizationId: orgId, ...(login.includes("@") ? { email: login.toLowerCase() } : { studentId: normalizeStudentId(login) }) },
+    }),
 
   find: (orgId: string, id: string) => db.user.findFirst({ where: { id, organizationId: orgId } }),
   setRole: (id: string, role: Role) => db.user.update({ where: { id }, data: { role } }),

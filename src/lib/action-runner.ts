@@ -25,17 +25,25 @@ export async function runAction(
   }
 
   let secret: string | undefined;
+  let message: string | undefined;
   try {
     const out = await fn(ctx);
     if (typeof out === "string") secret = out;
+    else if (out && typeof out === "object" && "message" in out && typeof (out as { message: unknown }).message === "string") {
+      message = (out as { message: string }).message;
+    }
   } catch (e) {
     return toFormState(e);
   }
   for (const p of opts.revalidate ?? []) revalidatePath(p, p.includes("[") ? "page" : undefined);
-  return { ...(opts.success ? { success: opts.success } : {}), ...(secret ? { secret } : {}) };
-}
+  const success = message ?? opts.success;
+  return { ...(success ? { success } : {}), ...(secret ? { secret } : {}) };}
 
-export type DataResult<T> = { ok: true; data: T } | { ok: false; error: string };
+export type DataResult<T> = {
+  ok: true;
+  data: T } | {
+    ok: false;
+    error: string };
 
 /** For client components that call an action directly and need structured data back. */
 export async function runData<T>(roles: Role[], fn: (ctx: SessionContext) => Promise<T>): Promise<DataResult<T>> {

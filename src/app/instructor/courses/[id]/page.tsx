@@ -15,6 +15,8 @@ import { ReassignInstructorForm } from "@/features/courses/components/reassign-i
 import { ThumbnailCard } from "@/features/courses/components/thumbnail-card";
 import { AnnouncementForm } from "@/features/notifications/components/announcement-form";
 import { listInstructors } from "@/features/users/service";
+import { CourseSectionsCard } from "@/features/sections/components/course-sections-card";
+import { listCourseSections } from "@/features/sections/service";
 
 export default async function CourseEditorPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -24,6 +26,8 @@ export default async function CourseEditorPage({ params }: { params: Promise<{ i
     orNotFound(getCourseForEdit(ctx, id)),
     listCategories(ctx.organizationId),
   ]);
+
+  const sectionsData = await orNotFound(listCourseSections(ctx, id));
 
   return (
     <AppShell ctx={ctx}>
@@ -56,6 +60,12 @@ export default async function CourseEditorPage({ params }: { params: Promise<{ i
                 <CardHeader><CardTitle className="text-base">Thumbnail</CardTitle></CardHeader>
                 <CardContent><ThumbnailCard courseId={course.id} url={course.thumbnailUrl} /></CardContent>
               </Card>
+              <Card>
+                <CardHeader><CardTitle className="text-base">Sections</CardTitle></CardHeader>
+                <CardContent>
+                  <CourseSectionsCard courseId={course.id} termName={sectionsData.termName} assigned={sectionsData.assigned} available={sectionsData.available} />
+                </CardContent>
+              </Card>
 
               {ctx.role === "ADMIN" && (
                 <Card>
@@ -75,7 +85,7 @@ export default async function CourseEditorPage({ params }: { params: Promise<{ i
               <CardContent>
                 <CourseForm
                   categories={categories}
-                  course={{ id: course.id, title: course.title, description: course.description, categoryId: course.categoryId, level: course.level }}
+                  course={{ id: course.id, title: course.title, description: course.description, categoryId: course.categoryId, level: course.level, enrollmentMode: course.enrollmentMode }}
                 />
               </CardContent>
             </Card>

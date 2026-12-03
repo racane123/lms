@@ -10,7 +10,7 @@ import { createCourseAction, updateCourseAction } from "../actions";
 
 type Props = {
   categories: { id: string; name: string }[];
-  course?: { id: string; title: string; description: string | null; categoryId: string | null; level: CourseLevel };
+  course?: { id: string; title: string; description: string | null; categoryId: string | null; level: CourseLevel; enrollmentMode: "OPEN" | "RESTRICTED" };
 };
 
 export function CourseForm({ categories, course }: Props) {
@@ -39,6 +39,14 @@ export function CourseForm({ categories, course }: Props) {
             {(Object.keys(levelLabel) as CourseLevel[]).map((l) => <option key={l} value={l}>{levelLabel[l]}</option>)}
           </NativeSelect>
         </div>
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="enrollmentMode">Enrollment</Label>
+        <NativeSelect id="enrollmentMode" name="enrollmentMode" defaultValue={course?.enrollmentMode ?? "OPEN"} className="w-full">
+          <option value="OPEN">Open: students can enroll themselves</option>
+          <option value="RESTRICTED">Restricted: assigned sections and staff only</option>
+        </NativeSelect>
+        <p className="text-xs text-muted-foreground">Restricted courses don&apos;t appear in the public catalog.</p>
       </div>
       <SubmitButton>{course ? "Save changes" : "Create course"}</SubmitButton>
     </ActionForm>

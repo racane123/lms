@@ -13,15 +13,25 @@ import { accountRepo } from "./repository";
 import type { createAccountSchema, setupSchema } from "./schemas";
 import { csvTextSchema } from "./schemas";
 import { generateTempPassword } from "./temp-password";
+import { sectionRepo } from "@/features/sections/repository";
+import { syncStudents } from "@/features/sections/sync";
 
+export type ImportRow = ParsedRow & {
+  status: "new" | "exists" | "invalid";
+  placement?: "add" | "already" | "conflict";
+  sectionId?: string;
+};
 export type ImportPreview = {
-  rows: (ParsedRow & { status: "new" | "exists" | "invalid" })[];
-  counts: { new: number; exists: number; invalid: number };
+  rows: ImportRow[];
+  counts: { new: number; exists: number; invalid: number; placements: number };
   tooMany: boolean;
+  term: string | null;
 };
 export type ImportCommit = {
   created: { studentId: string; name: string; password: string }[];
   skipped: { line: number; studentId: string; reason: string }[];
+  placed: number;
+  conflicts: { studentId: string; section: string }[];
 };
 
 type NewAccount = { name: string; role: Role; studentId?: string; email?: string };
@@ -52,7 +62,7 @@ async function provision(ctx: Ctx, accounts: NewAccount[]) {
   }));
   await accountRepo.createMany(users, credentials);
 
-  return withPw.map((a) => ({ ...a, login: a.studentId ?? a.email! }));
+  return withPw.map((a, i) => ({ ...a, id: users[i].id, login: a.studentId ?? a.email! }));
 }
 
 // ----------------------------------------------------------------------- bulk student import
@@ -60,21 +70,51 @@ async function classify(ctx: Ctx, csv: string): Promise<ImportPreview> {
   assertCan(ctx, "user:manage");
   const { rows, tooMany } = parseStudentCsv(csvTextSchema.parse(csv));
   const valid = rows.filter((r) => !r.problem);
-  const existing = await accountRepo.existingStudentIds(valid.map((r) => r.studentId));
-  const existingEmails = await accountRepo.existingEmails(valid.map((r) => studentEmail(r.studentId)));
 
-  const out = rows.map((r) => ({
-    ...r,
-    status: r.problem ? ("invalid" as const)
-      : existing.has(r.studentId) || existingEmails.has(studentEmail(r.studentId)) ? ("exists" as const)
-      : ("new" as const),
-  }));
+  const [existingIds, existingEmails] = await Promise.all([
+    accountRepo.userIdsByStudentId(valid.map((r) => r.studentId)),
+    accountRepo.existingEmails(valid.map((r) => studentEmail(r.studentId))),
+  ]);
+
+  const needsSections = valid.some((r) => r.section);
+  const term = needsSections ? await sectionRepo.currentTerm(ctx.organizationId) : null;
+  const sectionIds = term
+    ? new Map((await sectionRepo.listSections(ctx.organizationId, term.id)).map((s) => [s.name.toLowerCase(), s.id]))
+    : new Map<string, string>();
+  const memberships = term && existingIds.size
+    ? await sectionRepo.membershipsInTerm([...existingIds.values()], term.id)
+    : new Map<string, string>();
+
+  const out: ImportRow[] = rows.map((r) => {
+    let problem = r.problem;
+    let sectionId: string | undefined;
+
+    if (!problem && r.section) {
+      if (!term) problem = "No current term is set. Create one under Sections first.";
+      else {
+        sectionId = sectionIds.get(r.section.toLowerCase());
+        if (!sectionId) problem = `Section "${r.section}" doesn't exist in ${term.name}. Create it under Sections first.`;
+      }
+    }
+
+    const userId = existingIds.get(r.studentId);
+    const exists = Boolean(userId) || existingEmails.has(studentEmail(r.studentId));
+
+    let placement: ImportRow["placement"];
+    if (!problem && sectionId) {
+      const current = userId ? memberships.get(userId) : undefined;
+      placement = !current ? "add" : current === sectionId ? "already" : "conflict";
+    }
+    return { ...r, problem, sectionId, placement, status: problem ? "invalid" : exists ? "exists" : "new" };
+  });
+
   return {
-    rows: out, tooMany,
+    rows: out, tooMany, term: term?.name ?? null,
     counts: {
       new: out.filter((r) => r.status === "new").length,
       exists: out.filter((r) => r.status === "exists").length,
       invalid: out.filter((r) => r.status === "invalid").length,
+      placements: out.filter((r) => r.placement === "add").length,
     },
   };
 }
@@ -92,10 +132,28 @@ export async function importStudents(ctx: Ctx, csv: string): Promise<ImportCommi
     ? await provision(ctx, fresh.map((r) => ({ name: r.name, role: "STUDENT" as const, studentId: r.studentId })))
     : [];
 
-  await logActivity(ctx, "users.imported", "User", undefined, { created: created.length });
+  // Place students (new and existing) into their sections, then enroll them in the sections' courses.
+  const newIds = new Map(created.map((c) => [c.studentId!, c.id]));
+  const existingIds = await accountRepo.userIdsByStudentId(preview.rows.filter((r) => r.status === "exists").map((r) => r.studentId));
+  const placements = preview.rows
+    .filter((r) => r.placement === "add" && r.sectionId)
+    .map((r) => ({ userId: newIds.get(r.studentId) ?? existingIds.get(r.studentId), sectionId: r.sectionId! }))
+    .filter((p): p is { userId: string; sectionId: string } => Boolean(p.userId));
+
+  if (placements.length) {
+    const term = await sectionRepo.currentTerm(ctx.organizationId);
+    if (term) {
+      await sectionRepo.addMembers(term.id, placements);
+      await syncStudents(ctx.organizationId, placements.map((p) => p.userId));
+    }
+  }
+
+  await logActivity(ctx, "users.imported", "User", undefined, { created: created.length, placed: placements.length });
   return {
     created: created.map((c) => ({ studentId: c.studentId!, name: c.name, password: c.password })),
     skipped: preview.rows.filter((r) => r.status === "exists").map((r) => ({ line: r.line, studentId: r.studentId, reason: "Already has an account" })),
+    placed: placements.length,
+    conflicts: preview.rows.filter((r) => r.placement === "conflict").map((r) => ({ studentId: r.studentId, section: r.section! })),
   };
 }
 

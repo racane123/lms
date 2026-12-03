@@ -7,6 +7,7 @@ export const courseInputSchema = z.object({
     .max(120, "Title must be 120 characters or fewer."),
   description: z.preprocess(emptyToUndefined, z.string().trim().max(5000, "Description is too long.").optional()),
   categoryId: z.preprocess(emptyToUndefined, z.string().optional()),
+  enrollmentMode: z.enum(["OPEN", "RESTRICTED"]).default("OPEN"),
   level: z.enum(["BEGINNER", "INTERMEDIATE", "ADVANCED"], { message: "Choose a difficulty level." }),
 });
 export type CourseInput = z.infer<typeof courseInputSchema>;

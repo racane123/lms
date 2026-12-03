@@ -17,7 +17,9 @@ export type Action =
   | "lesson:complete"
   | "quiz:take"
   | "analytics:viewPlatform"
-  | "settings:manage";
+  | "settings:manage"
+  | "section:manage";
+
 
 export type Resource = { organizationId?: string; ownerId?: string };
 

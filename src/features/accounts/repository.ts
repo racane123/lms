@@ -50,4 +50,9 @@ export const accountRepo = {
     if (d.newHash) ops.push(db.session.deleteMany({ where: { userId, token: { not: d.keepToken } } }));
     await db.$transaction(ops);
   },
+  /** studentId → userId for existing accounts. */
+  async userIdsByStudentId(ids: string[]) {
+    const rows = await db.user.findMany({ where: { studentId: { in: ids } }, select: { id: true, studentId: true } });
+    return new Map(rows.map((u) => [u.studentId!, u.id]));
+  },
 };

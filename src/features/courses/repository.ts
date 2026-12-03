@@ -28,7 +28,7 @@ export const courseRepo = {
 
   findPublishedBySlug: (orgId: string, slug: string) =>
     db.course.findFirst({
-      where: { organizationId: orgId, slug, status: "PUBLISHED" },
+      where: { organizationId: orgId, slug, status: "PUBLISHED", enrollmentMode: "OPEN" },
       include: {
         instructor: { select: { name: true } },
         category: true,
@@ -46,6 +46,7 @@ export const courseRepo = {
       where: {
         organizationId: orgId,
         status: "PUBLISHED",
+        enrollmentMode:"OPEN",
         ...(f.q && {
           OR: [
             { title: { contains: f.q, mode: "insensitive" } },
