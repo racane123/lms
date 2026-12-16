@@ -10,5 +10,6 @@ export const updateSettingsAction = async (_: FormState, fd: FormData) =>
       name: fd.get("name"),
       allowRegistration: fd.get("allowRegistration") === "on",
       privacyNotice: typeof fd.get("privacyNotice") === "string" ? fd.get("privacyNotice") : undefined,
+      timezone: fd.get("timezone"),
     })),
     { success: "Settings saved.", revalidate: ["/admin/settings", "/register"] });

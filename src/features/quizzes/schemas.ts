@@ -17,6 +17,7 @@ export const quizInputSchema = z.object({
       .max(50, "Attempt limit can't exceed 50.")
       .optional(),
   ),
+  categoryId: z.preprocess(emptyToUndefined, z.string().optional()),
 });
 export type QuizInput = z.infer<typeof quizInputSchema>;
 

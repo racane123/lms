@@ -19,3 +19,8 @@ export async function getOrganizationName(orgId: string): Promise<string> {
   const org = await db.organization.findUnique({ where: { id: orgId }, select: { name: true } });
   return org?.name ?? "LMS";
 }
+
+export async function getOrganizationTimezone(orgId: string): Promise<string> {
+  const org = await db.organization.findUnique({ where: { id: orgId }, select: { timezone: true } });
+  return org?.timezone ?? "Asia/Manila";
+}

@@ -14,6 +14,14 @@ export const learningRepo = {
             lessons: { orderBy: { position: "asc" }, select: { id: true, title: true, type: true } },
           },
         },
+        assignments: {
+          where: opts.includeDraftQuizzes ? {} : { isPublished: true },
+          orderBy: { createdAt: "asc" },
+          select: {
+            id: true, title: true, isPublished: true,
+            submissions: { where: { userId: opts.userId ?? "" }, select: { score: true, gradedAt: true } },
+          },
+        },
         quizzes: {
           where: opts.includeDraftQuizzes ? {} : { isPublished: true },
           orderBy: { createdAt: "asc" },

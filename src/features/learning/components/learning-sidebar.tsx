@@ -4,7 +4,7 @@ import type { LearningAccess } from "../service";
 export function LearningSidebar({
   courseId, access, activeLessonId, activeQuizId,
 }: {
-  courseId: string; access: LearningAccess; activeLessonId?: string; activeQuizId?: string;
+  courseId: string; access: LearningAccess; activeLessonId?: string; activeQuizId?: string;activeAssignmentId?: string;
 }) {
   const link = (active: boolean) =>
     `flex items-start gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted ${active ? "bg-muted font-medium" : ""}`;
@@ -45,6 +45,26 @@ export function LearningSidebar({
                       {passed ? "✓" : "?"}
                     </span>
                     <span>{q.title}{!q.isPublished && " (draft)"}</span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+      {access.outline.assignments.length > 0 && (
+        <div>
+          <p className="px-2 pb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Assignments</p>
+          <ul>
+            {access.outline.assignments.map((a) => {
+              const sub = a.submissions[0];
+              const mark = sub?.gradedAt ? "✓" : sub ? "•" : "○";
+              const label = sub?.gradedAt ? "Graded" : sub ? "Submitted" : "Not submitted";
+              return (
+                <li key={a.id}>
+                  <Link href={`/learn/${courseId}/assignments/${a.id}`} className={link(a.id === activeAssignmentId)} aria-current={a.id === activeAssignmentId ? "page" : undefined}>
+                    <span aria-label={label} className={sub?.gradedAt ? "text-emerald-600" : "text-muted-foreground"}>{mark}</span>
+                    <span>{a.title}{!a.isPublished && " (draft)"}</span>
                   </Link>
                 </li>
               );

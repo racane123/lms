@@ -47,6 +47,7 @@ enum NotificationType {
   COURSE_UPDATE
   QUIZ_RESULT
   SYSTEM
+  GRADE
 }
 
 // ---------- Tenancy ----------
@@ -66,6 +67,7 @@ model Organization {
   activityLogs  ActivityLog[]
   terms    AcademicTerm[]
   sections Section[]
+  timezone String @default("Asia/Manila")
 }
 
 // ---------- Auth (Better Auth core tables + our fields) ----------
@@ -96,6 +98,8 @@ model User {
   attempts      QuizAttempt[]
   notifications Notification[]
   activityLogs  ActivityLog[]
+  submissions       Submission[] @relation("Submitter")
+  gradedSubmissions Submission[] @relation("Grader")
 
   @@index([organizationId, role])
 }
@@ -154,6 +158,20 @@ model Profile {
   updatedAt DateTime @updatedAt
 }
 
+model GradeCategory {
+  id          String       @id @default(cuid())
+  courseId    String
+  course      Course       @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  name        String
+  weight      Int          @default(0)
+  position    Int          @default(0)
+  assignments Assignment[]
+  quizzes     Quiz[]
+  createdAt   DateTime     @default(now())
+
+  @@unique([courseId, name])
+}
+
 // ---------- Catalog ----------
 model Category {
   id             String       @id @default(cuid())
@@ -189,7 +207,8 @@ model Course {
   quizzes     Quiz[]
   enrollmentMode EnrollmentMode @default(OPEN)
   sections       CourseSection[]
-
+  gradeCategories GradeCategory[]
+  assignments     Assignment[]
   @@unique([organizationId, slug])
   @@index([organizationId, status])
   @@index([instructorId])
@@ -240,6 +259,49 @@ model LearningMaterial {
   @@index([lessonId])
 }
 
+model Assignment {
+  id           String         @id @default(cuid())
+  courseId     String
+  course       Course         @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  categoryId   String?
+  category     GradeCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  title        String
+  instructions String?        @db.Text
+  dueAt        DateTime?
+  maxPoints    Int            @default(100)
+  allowLate    Boolean        @default(true)
+  isPublished  Boolean        @default(false)
+  submissions  Submission[]
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  @@index([courseId])
+}
+
+model Submission {
+  id           String     @id @default(cuid())
+  assignmentId String
+  assignment   Assignment @relation(fields: [assignmentId], references: [id])
+  userId       String
+  user         User       @relation("Submitter", fields: [userId], references: [id])
+  text         String?    @db.Text
+  fileKey      String?
+  fileName     String?
+  fileSize     Int?
+  isLate       Boolean    @default(false)
+  submittedAt  DateTime   @default(now())
+  score        Float?
+  feedback     String?    @db.Text
+  gradedAt     DateTime?
+  gradedById   String?
+  gradedBy     User?      @relation("Grader", fields: [gradedById], references: [id], onDelete: SetNull)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  @@unique([assignmentId, userId])
+  @@index([userId])
+}
+
 // ---------- Enrollment & progress ----------
 model Enrollment {
   id           String           @id @default(cuid())
@@ -288,6 +350,8 @@ model Quiz {
   attempts     QuizAttempt[]
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
+  categoryId String?
+  category   GradeCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
 
   @@index([courseId])
 }
@@ -363,6 +427,8 @@ model Notification {
 
   @@index([userId, readAt])
 }
+
+
 
 model ActivityLog {
   id             String       @id @default(cuid())

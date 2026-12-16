@@ -18,7 +18,8 @@ export type Action =
   | "quiz:take"
   | "analytics:viewPlatform"
   | "settings:manage"
-  | "section:manage";
+  | "section:manage"
+  | "assignment:submit";
 
 
 export type Resource = { organizationId?: string; ownerId?: string };
@@ -40,13 +41,14 @@ const studentRules: Partial<Record<Action, Rule>> = {
   "course:enroll": true,
   "lesson:complete": true,
   "quiz:take": true,
+  "assignment:submit": true,
 };
 
 export function can(ctx: Ctx, action: Action, resource?: Resource): boolean {
   // Tenant isolation: always enforced, for every role.
   if (resource?.organizationId && resource.organizationId !== ctx.organizationId) return false;
 
-  if (ctx.role === "ADMIN") return action !== "course:enroll";
+  if (ctx.role === "ADMIN") return !["course:enroll", "assignment:submit"].includes(action);
 
   const rules = ctx.role === "INSTRUCTOR" ? instructorRules : studentRules;
   const rule = rules[action];

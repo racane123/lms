@@ -27,9 +27,9 @@ export const quizRepo = {
       include: { _count: { select: { questions: true, attempts: true } } },
     }),
 
-  create: (data: { courseId: string; title: string; description?: string; passingScore: number; maxAttempts?: number }) =>
+  create: (data: { courseId: string; title: string; description?: string; passingScore: number; maxAttempts?: number; categoryId?: string }) =>
     db.quiz.create({ data }),
-  update: (id: string, data: { title: string; description: string | null; passingScore: number; maxAttempts: number | null }) =>
+  update: (id: string, data: { title: string; description: string | null; passingScore: number; maxAttempts: number | null; categoryId: string | null }) =>
     db.quiz.update({ where: { id }, data }),
   setPublished: (id: string, isPublished: boolean) => db.quiz.update({ where: { id }, data: { isPublished } }),
   delete: (id: string) => db.quiz.delete({ where: { id } }),

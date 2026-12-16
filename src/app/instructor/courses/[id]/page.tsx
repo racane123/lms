@@ -38,6 +38,8 @@ export default async function CourseEditorPage({ params }: { params: Promise<{ i
           actions={
             <>
               <CourseStatusBadge status={course.status} />
+              <Button asChild variant="outline" size="sm"><Link href={`/instructor/courses/${course.id}/assignments`}>Assignments</Link></Button>
+              <Button asChild variant="outline" size="sm"><Link href={`/instructor/courses/${course.id}/gradebook`}>Gradebook</Link></Button>
               <Button asChild variant="outline" size="sm"><Link href={`/instructor/courses/${course.id}/students`}>Students</Link></Button>
               <Button asChild variant="outline" size="sm"><Link href={`/instructor/courses/${course.id}/quizzes`}>Quizzes</Link></Button>
               <Button asChild variant="outline" size="sm"><Link href={`/learn/${course.id}`}>Preview as student</Link></Button>
