@@ -9,11 +9,13 @@ import { QuizForm } from "@/features/quizzes/components/quiz-form";
 import { listCourseQuizzes } from "@/features/quizzes/service";
 import { orNotFound } from "@/lib/page-guard";
 import { requireRole } from "@/lib/session";
+import { getOrganizationTimezone } from "@/lib/tenant";
 
 export default async function CourseQuizzesPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const ctx = await requireRole("INSTRUCTOR", "ADMIN");
   const { course, quizzes } = await orNotFound(listCourseQuizzes(ctx, id));
+  const tz = await getOrganizationTimezone(ctx.organizationId);
 
   return (
     <AppShell ctx={ctx}>
@@ -47,7 +49,7 @@ export default async function CourseQuizzesPage({ params }: { params: Promise<{ 
 
         <Card>
           <CardHeader><CardTitle className="text-base">New quiz</CardTitle></CardHeader>
-          <CardContent><QuizForm courseId={id} /></CardContent>
+          <CardContent><QuizForm courseId={id} categories={categories} timezone={tz}/></CardContent>
         </Card>
       </div>
     </AppShell>

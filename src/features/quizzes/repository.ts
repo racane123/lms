@@ -1,10 +1,17 @@
+import { Prisma, type RevealPolicy } from "@prisma/client";
 import { db } from "@/lib/db";
-import { Prisma } from "@prisma/client";
 import { ConflictError } from "@/lib/errors";
 
 const courseOwner = { select: { id: true, title: true, instructorId: true, organizationId: true } } as const;
 
 type QuestionData = { prompt: string; points: number; options: { text: string; isCorrect: boolean }[] };
+
+export type QuizSettings = {
+  title: string; description: string | null; passingScore: number; maxAttempts: number | null;
+  categoryId: string | null; timeLimitMinutes: number | null;
+  shuffleQuestions: boolean; shuffleOptions: boolean;
+  opensAt: Date | null; closesAt: Date | null; revealAnswers: RevealPolicy;
+};
 
 export const quizRepo = {
   find: (orgId: string, id: string) =>
@@ -27,10 +34,8 @@ export const quizRepo = {
       include: { _count: { select: { questions: true, attempts: true } } },
     }),
 
-  create: (data: { courseId: string; title: string; description?: string; passingScore: number; maxAttempts?: number; categoryId?: string }) =>
-    db.quiz.create({ data }),
-  update: (id: string, data: { title: string; description: string | null; passingScore: number; maxAttempts: number | null; categoryId: string | null }) =>
-    db.quiz.update({ where: { id }, data }),
+  create: (courseId: string, s: QuizSettings) => db.quiz.create({ data: { courseId, ...s } }),
+  update: (id: string, s: QuizSettings) => db.quiz.update({ where: { id }, data: s }),
   setPublished: (id: string, isPublished: boolean) => db.quiz.update({ where: { id }, data: { isPublished } }),
   delete: (id: string) => db.quiz.delete({ where: { id } }),
 
@@ -77,36 +82,58 @@ export const quizRepo = {
       select: { id: true, points: true, options: { select: { id: true, isCorrect: true } } },
     }),
 
+  // ------------------------------------------------------------ attempts
+  findAttempt: (id: string) => db.quizAttempt.findUnique({ where: { id } }),
+  inProgressAttempt: (quizId: string, userId: string) =>
+    db.quizAttempt.findFirst({ where: { quizId, userId, submittedAt: null } }),
+
   submittedAttempts: (quizId: string, userId: string) =>
     db.quizAttempt.findMany({
       where: { quizId, userId, submittedAt: { not: null } },
       orderBy: { submittedAt: "desc" },
-      select: { id: true, score: true, passed: true, submittedAt: true },
+      select: { id: true, score: true, passed: true, timedOut: true, submittedAt: true },
     }),
 
-    /** Count-and-insert in one SERIALIZABLE transaction so parallel submits can't exceed the limit. */
-    createAttempt: (
-      quizId: string, userId: string, maxAttempts: number | null,
-      r: { score: number; passed: boolean; answers: { questionId: string; selectedOptionId: string | null; isCorrect: boolean }[] },
-    ) =>
-      db.$transaction(
-        async (tx) => {
-          if (maxAttempts !== null) {
-            const used = await tx.quizAttempt.count({ where: { quizId, userId, submittedAt: { not: null } } });
-            if (used >= maxAttempts) throw new ConflictError("You've used all of your attempts for this quiz.");
-          }
-          return tx.quizAttempt.create({
-            data: { quizId, userId, score: r.score, passed: r.passed, submittedAt: new Date(), answers: { create: r.answers } },
-          });
-        },
-        { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
-      ),
+  /**
+   * Starts (or resumes) the student's attempt. SERIALIZABLE so two tabs can't create two attempts
+   * or slip past the attempt limit.
+   */
+  startAttempt: (quizId: string, userId: string, maxAttempts: number | null, seed: number) =>
+    db.$transaction(
+      async (tx) => {
+        const open = await tx.quizAttempt.findFirst({ where: { quizId, userId, submittedAt: null } });
+        if (open) return open;
+        if (maxAttempts !== null) {
+          const used = await tx.quizAttempt.count({ where: { quizId, userId, submittedAt: { not: null } } });
+          if (used >= maxAttempts) throw new ConflictError("You've used all of your attempts for this quiz.");
+        }
+        return tx.quizAttempt.create({ data: { quizId, userId, seed } });
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+    ),
+
+  /** Closes an in-progress attempt exactly once; a double-click or a race fails cleanly. */
+  finalizeAttempt: (
+    attemptId: string,
+    r: {
+      score: number; passed: boolean; timedOut: boolean; submittedAt: Date;
+      answers: { questionId: string; selectedOptionId: string | null; isCorrect: boolean }[];
+    },
+  ) =>
+    db.$transaction(async (tx) => {
+      const done = await tx.quizAttempt.updateMany({
+        where: { id: attemptId, submittedAt: null },
+        data: { score: r.score, passed: r.passed, timedOut: r.timedOut, submittedAt: r.submittedAt },
+      });
+      if (done.count === 0) throw new ConflictError("This attempt has already been submitted.");
+      if (r.answers.length) await tx.quizAnswer.createMany({ data: r.answers.map((a) => ({ ...a, attemptId })) });
+    }),
 
   attemptDetail: (id: string) =>
     db.quizAttempt.findUnique({
       where: { id },
       include: {
-        quiz: { select: { id: true, title: true, courseId: true, passingScore: true } },
+        quiz: { select: { id: true, title: true, courseId: true, passingScore: true, revealAnswers: true, closesAt: true } },
         answers: {
           include: {
             question: {

@@ -20,6 +20,7 @@ test("student completes a course, passes the quiz, and attempts stay private", a
 
   // Take the quiz with the right answers.
   await page.getByRole("link", { name: /Python basics check/ }).click();
+  await page.getByRole("button", { name: "Start quiz" }).click();
   await page.getByRole("group", { name: /conditional statement/ }).getByLabel("if", { exact: true }).check();
   await page.getByRole("group", { name: /3\.14/ }).getByLabel("float", { exact: true }).check();
   await page.getByRole("group", { name: /repeats while/ }).getByLabel("while", { exact: true }).check();

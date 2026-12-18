@@ -12,6 +12,8 @@ import { QuizForm } from "@/features/quizzes/components/quiz-form";
 import { getQuizForEdit } from "@/features/quizzes/service";
 import { orNotFound } from "@/lib/page-guard";
 import { requireRole } from "@/lib/session";
+import { utcToZonedLocal } from "@/lib/datetime";
+import { getOrganizationTimezone } from "@/lib/tenant";
 
 export default async function QuizEditorPage({ params }: { params: Promise<{ id: string; quizId: string }> }) {
   const { id, quizId } = await params;
@@ -19,6 +21,7 @@ export default async function QuizEditorPage({ params }: { params: Promise<{ id:
   const quiz = await orNotFound(getQuizForEdit(ctx, quizId));
   if (quiz.courseId !== id) notFound();
   const locked = quiz._count.attempts > 0;
+  const tz = await getOrganizationTimezone(ctx.organizationId);
 
   return (
     <AppShell ctx={ctx}>
@@ -83,7 +86,18 @@ export default async function QuizEditorPage({ params }: { params: Promise<{ id:
             <Card>
               <CardHeader><CardTitle className="text-base">Settings</CardTitle></CardHeader>
               <CardContent>
-                <QuizForm quiz={{ id: quiz.id, title: quiz.title, description: quiz.description, passingScore: quiz.passingScore, maxAttempts: quiz.maxAttempts }} />
+                <QuizForm
+                  timezone={tz}
+                  categories={categories}
+                  quiz={{
+                    id: quiz.id, title: quiz.title, description: quiz.description, passingScore: quiz.passingScore,
+                    maxAttempts: quiz.maxAttempts, categoryId: quiz.categoryId, timeLimitMinutes: quiz.timeLimitMinutes,
+                    shuffleQuestions: quiz.shuffleQuestions, shuffleOptions: quiz.shuffleOptions,
+                    opensLocal: quiz.opensAt ? utcToZonedLocal(quiz.opensAt, tz) : "",
+                    closesLocal: quiz.closesAt ? utcToZonedLocal(quiz.closesAt, tz) : "",
+                    revealAnswers: quiz.revealAnswers,
+                  }}
+                />
               </CardContent>
             </Card>
 

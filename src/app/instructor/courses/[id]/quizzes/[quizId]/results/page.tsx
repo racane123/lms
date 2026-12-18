@@ -69,7 +69,17 @@ export default async function QuizResultsPage({ params }: { params: Promise<{ id
                           <div className="text-xs text-muted-foreground">{displayEmail(a.user.email)}</div>
                         </TableCell>
                         <TableCell>{a.score}%</TableCell>
-                        <TableCell><Badge variant={a.passed ? "default" : "destructive"}>{a.passed ? "Passed" : "Not passed"}</Badge></TableCell>
+                        <TableCell>
+                          <Badge variant={a.passed ? "default" : "destructive"}>
+                            {a.passed ? "Passed" : "Not passed"}
+                          </Badge>
+
+                          {a.timedOut && (
+                            <Badge variant="outline" className="ml-1">
+                              Timed out
+                            </Badge>
+                          )}
+                        </TableCell>
                         <TableCell>{a.submittedAt && formatDate(a.submittedAt)}</TableCell>
                       </TableRow>
                     ))}

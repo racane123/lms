@@ -50,6 +50,11 @@ enum NotificationType {
   GRADE
 }
 
+enum RevealPolicy {
+  NEVER
+  AFTER_SUBMIT
+  AFTER_CLOSE
+  }
 // ---------- Tenancy ----------
 model Organization {
   id            String         @id @default(cuid())
@@ -335,6 +340,8 @@ model LessonProgress {
 }
 
 // ---------- Assessments ----------
+
+
 model Quiz {
   id           String        @id @default(cuid())
   courseId     String
@@ -352,6 +359,12 @@ model Quiz {
   updatedAt    DateTime      @updatedAt
   categoryId String?
   category   GradeCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  timeLimitMinutes Int?
+  shuffleQuestions Boolean       @default(false)
+  shuffleOptions   Boolean       @default(false)
+  opensAt          DateTime?
+  closesAt         DateTime?
+  revealAnswers    RevealPolicy  @default(AFTER_SUBMIT)
 
   @@index([courseId])
 }
@@ -393,7 +406,8 @@ model QuizAttempt {
   startedAt   DateTime     @default(now())
   submittedAt DateTime?
   answers     QuizAnswer[]
-
+  seed     Int     @default(0)
+  timedOut Boolean @default(false)
   @@index([quizId, userId])
 }
 
